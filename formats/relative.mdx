@@ -1,0 +1,158 @@
+---
+title: 'Relative format: time ago and time until'
+description: 'Display human-readable relative timestamps like "5 minutes ago" or "in 2 days" that auto-update in the browser using the Intl.RelativeTimeFormat API.'
+---
+
+The relative format is the default behavior of `<relative-time>`. It displays how far a datetime is from right now — "20 days ago", "in 1 minute", "just now" — and automatically refreshes in the browser as time passes. When the datetime falls outside a configurable threshold, the element switches to an absolute date instead.
+
+## Basic usage
+
+You do not need to set `format` explicitly. The element defaults to `format="auto"`, which behaves identically to `format="relative"`. Set it explicitly when you want to be precise about intent.
+
+<CodeGroup>
+
+```html Auto mode (default)
+<relative-time datetime="2024-08-26T12:00:00Z">
+  Aug 26, 2024
+</relative-time>
+```
+
+```html Explicit relative format
+<relative-time datetime="2024-08-26T12:00:00Z" format="relative">
+  Aug 26, 2024
+</relative-time>
+```
+
+</CodeGroup>
+
+The element reads the user's browser language and locale, so "20 days ago" will appear in the user's preferred language automatically — no server-side configuration needed.
+
+## How rounding works
+
+The relative format always rounds to the **largest single unit**. If a datetime is 1 day and 4 hours away, the element shows "in 1 day" — not "in 1 day, 4 hours". This keeps the output concise and easy to scan.
+
+| Time difference | Displayed output     |
+| :-------------- | :------------------- |
+| 6 seconds       | just now             |
+| 45 seconds      | 45 seconds ago       |
+| 90 seconds      | a minute ago         |
+| 30 minutes      | 30 minutes ago       |
+| 75 minutes      | an hour ago          |
+| 20 hours        | 20 hours ago         |
+| 36 hours        | a day ago            |
+| 20 days         | 20 days ago          |
+| 32 days         | on Apr 1, 2014       |
+
+Once the difference exceeds the `threshold` (default: 30 days), the element falls back to an absolute date. See [Threshold](#threshold) below.
+
+## Controlling tense
+
+By default the element uses `tense="auto"` — it shows past tense for past datetimes and future tense for future datetimes. You can lock the tense to `"past"` or `"future"` to prevent the opposite from showing.
+
+<CodeGroup>
+
+```html Lock to past tense
+<!-- Shows "now" when the date is in the future -->
+<relative-time datetime="2038-04-01T16:30:00Z" tense="past">
+  Apr 1, 2038
+</relative-time>
+```
+
+```html Lock to future tense
+<!-- Shows "now" when the date is in the past -->
+<relative-time datetime="1970-04-01T16:30:00Z" tense="future">
+  Apr 1, 1970
+</relative-time>
+```
+
+</CodeGroup>
+
+This is useful for countdowns (always show time remaining) or elapsed timers (always show time since).
+
+## Threshold
+
+The `threshold` attribute controls when the element switches from a relative phrase to an absolute date. It accepts an [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) string.
+
+**Default:** `P30D` — switches to absolute after 30 days.
+
+```html
+<!-- Stays relative for up to 100 years -->
+<relative-time datetime="1970-04-01T16:30:00Z" threshold="P100Y">
+  Apr 1, 1970
+</relative-time>
+
+<!-- Always shows absolute date (threshold of 0) -->
+<relative-time datetime="1970-04-01T16:30:00Z" threshold="P0S">
+  Apr 1, 1970
+</relative-time>
+```
+
+<Note>
+  `threshold` is ignored when `tense` is set to anything other than `"auto"`. A locked tense always shows relative output.
+</Note>
+
+## Prefix for absolute fallback
+
+When the element switches to an absolute date, it prepends `"on"` by default — yielding output like "on Apr 1, 2014". Use the `prefix` attribute to change or remove this text.
+
+```html
+<!-- "this happened on April 1, 1970" -->
+<relative-time datetime="1970-04-01T16:30:00Z" prefix="this happened on">
+  Apr 1, 1970
+</relative-time>
+
+<!-- "April 1, 1970" (no prefix) -->
+<relative-time datetime="1970-04-01T16:30:00Z" prefix="">
+  Apr 1, 1970
+</relative-time>
+```
+
+## Format style
+
+The `format-style` attribute controls the length of unit labels. It is passed to `Intl.RelativeTimeFormat` as the `style` option.
+
+| `format-style` | Example output |
+| :------------- | :------------- |
+| `long`         | in 1 month     |
+| `short`        | in 1 mo.       |
+| `narrow`       | in 1 mo.       |
+
+```html
+<relative-time datetime="2025-03-01T00:00:00Z" format="relative" format-style="short">
+  Mar 1, 2025
+</relative-time>
+```
+
+<Tip>
+  The default `format-style` for `format="relative"` is `"long"`.
+</Tip>
+
+## Precision
+
+The `precision` attribute sets the smallest unit the element will display. Times closer than the precision unit will appear as `"now"`.
+
+| `precision` | Time of 25 seconds ago | Displays |
+| :---------- | :--------------------- | :------- |
+| `second`    | 25 seconds ago         | 25 seconds ago |
+| `minute`    | 25 seconds ago         | now      |
+| `hour`      | 25 seconds ago         | now      |
+
+```html
+<!-- Treats anything under a minute as "now" -->
+<relative-time datetime="2024-08-26T12:00:00Z" precision="minute">
+  Aug 26, 2024
+</relative-time>
+```
+
+## Deprecated formats
+
+<Warning>
+  The following format values still work but are deprecated and will be removed in a future major version.
+</Warning>
+
+| Deprecated value | Replacement                               |
+| :--------------- | :---------------------------------------- |
+| `format="auto"`  | `format="relative"` (identical behavior)  |
+| `format="micro"` | `format="relative" format-style="narrow"` |
+
+The `micro` format showed compact relative values like `"1m"` or `"2d"`, but caused accessibility issues — screen readers such as VoiceOver on macOS read `"1m"` as `"1 meter"`. Migrate to `format="relative"` with an appropriate `format-style` instead.

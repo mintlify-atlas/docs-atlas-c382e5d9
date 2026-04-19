@@ -1,0 +1,172 @@
+---
+title: "Events fired by relative-time-element"
+description: "Reference for the relative-time-updated custom event: when it fires, what data it carries, and practical patterns for listening to it in JavaScript."
+---
+
+The `<relative-time>` element dispatches a single custom event — `relative-time-updated` — every time its visible text or `title` attribute changes. This lets you react to live updates without polling the DOM or using a `MutationObserver`.
+
+```ts
+document.body.addEventListener('relative-time-updated', (event) => {
+  console.log('text changed:', event.oldText, '→', event.newText)
+})
+```
+
+---
+
+## `relative-time-updated`
+
+The event is an instance of `RelativeTimeUpdatedEvent`, which extends the native `Event` class.
+
+### When it fires
+
+The element fires `relative-time-updated` whenever `update()` runs and the resulting text or title differs from the previous value. This includes:
+
+- Initial render when the element connects to the DOM.
+- Any change to an observed attribute (e.g. `datetime`, `format`, `tense`).
+- Each automatic timer tick (every second, minute, or hour, depending on how close the date is to now).
+- A direct call to `el.update()`.
+
+### Event properties
+
+<ResponseField name="oldText" type="string" required>
+  The text content the element displayed before this update.
+</ResponseField>
+
+<ResponseField name="newText" type="string" required>
+  The text content the element displays after this update.
+</ResponseField>
+
+<ResponseField name="oldTitle" type="string" required>
+  The value of the element's `title` attribute before this update. An empty string if no `title` was set.
+</ResponseField>
+
+<ResponseField name="newTitle" type="string" required>
+  The value of the element's `title` attribute after this update. An empty string if `no-title` is set.
+</ResponseField>
+
+### Event behaviour
+
+- **Bubbles** — the event bubbles up through the DOM, so you can listen on a parent container or `document.body` to catch updates from multiple elements at once.
+- **Composed** — the event crosses shadow DOM boundaries, so it is visible outside any shadow root the element is slotted into.
+
+```ts
+// Listen on any ancestor — catches events from all relative-time elements below
+document.body.addEventListener('relative-time-updated', (event) => {
+  console.log('event from', event.target, event)
+})
+```
+
+---
+
+## `RelativeTimeUpdatedEvent` class
+
+```ts
+import { RelativeTimeUpdatedEvent } from '@github/relative-time-element'
+
+class RelativeTimeUpdatedEvent extends Event {
+  constructor(
+    public oldText: string,
+    public newText: string,
+    public oldTitle: string,
+    public newTitle: string,
+  ) {
+    super('relative-time-updated', { bubbles: true, composed: true })
+  }
+}
+```
+
+You can use the class constructor directly if you need to dispatch a synthetic event, or use `instanceof RelativeTimeUpdatedEvent` to narrow the type of a received event.
+
+```ts
+document.body.addEventListener('relative-time-updated', (event) => {
+  if (!(event instanceof RelativeTimeUpdatedEvent)) return
+  // event is fully typed here
+  console.log(event.newText)
+})
+```
+
+---
+
+## Listening for events
+
+### With `addEventListener`
+
+Use `addEventListener` on any element in the ancestor chain — the event bubbles up from the `<relative-time>` element.
+
+```ts
+// Scoped to a single element
+const el = document.querySelector('relative-time')
+el.addEventListener('relative-time-updated', (event) => {
+  console.log('updated:', event.newText)
+})
+
+// Scoped to the whole page — catches all relative-time elements
+document.body.addEventListener('relative-time-updated', (event) => {
+  console.log('event from', event.target, event)
+})
+```
+
+### With the `onRelativeTimeUpdated` shorthand
+
+The element exposes an `onRelativeTimeUpdated` property as a shorthand for registering a single handler. Assigning a new function removes the old one automatically.
+
+```ts
+const el = document.querySelector('relative-time')
+
+el.onRelativeTimeUpdated = (event) => {
+  console.log('changed:', event.oldText, '→', event.newText)
+}
+
+// Remove the handler
+el.onRelativeTimeUpdated = null
+```
+
+<Note>
+  `onRelativeTimeUpdated` only supports one handler at a time. Use `addEventListener` when you need multiple listeners on the same element.
+</Note>
+
+---
+
+## Use cases
+
+### Syncing with ARIA live regions
+
+The `title` attribute on `<relative-time>` is not accessible to screen readers. If you want live updates to be announced, mirror the text into an `aria-live` region:
+
+```ts
+const liveRegion = document.getElementById('live-region')
+
+document.body.addEventListener('relative-time-updated', (event) => {
+  liveRegion.textContent = event.newText
+})
+```
+
+```html
+<span id="live-region" aria-live="polite" aria-atomic="true" class="sr-only"></span>
+<relative-time datetime="2038-01-19T03:14:08Z" format="relative" no-title>
+  Jan 19, 2038
+</relative-time>
+```
+
+### Logging changes
+
+```ts
+document.body.addEventListener('relative-time-updated', (event) => {
+  const el = event.target
+  console.log(`[relative-time] ${el.datetime}: "${event.oldText}" → "${event.newText}"`)
+})
+```
+
+### Updating related UI
+
+Keep a separate label in sync with a `<relative-time>` element without polling:
+
+```ts
+const badge = document.getElementById('freshness-badge')
+const el = document.querySelector('relative-time')
+
+el.addEventListener('relative-time-updated', (event) => {
+  badge.textContent = event.newText
+  badge.title = event.newTitle
+})
+```

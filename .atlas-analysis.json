@@ -1,0 +1,93 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "relative-time-element",
+  "projectDescription": "A web component that extends the standard <time> element to display localized relative, absolute, or duration-formatted timestamps that auto-update in the browser.",
+  "theme": "luma",
+  "primaryColor": "#0969da",
+  "lightColor": "#ddf4ff",
+  "darkColor": "#0a3069",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "browser-support"
+            ]
+          },
+          {
+            "group": "Formats",
+            "pages": [
+              "formats/relative",
+              "formats/datetime",
+              "formats/duration"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/localization",
+              "guides/styling",
+              "guides/accessibility",
+              "guides/react"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Element API",
+            "pages": [
+              "api/attributes",
+              "api/properties",
+              "api/events"
+            ]
+          },
+          {
+            "group": "Duration API",
+            "pages": [
+              "api/duration-class",
+              "api/duration-utilities"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Auto-updating relative timestamps (e.g. '5 minutes ago') using browser-native Intl APIs",
+    "Three display formats: relative, datetime, and duration",
+    "Full localization via lang attribute and IANA timezone support",
+    "Server-side cacheable HTML with progressive enhancement (works without JavaScript)",
+    "Shadow DOM with CSS part for external styling",
+    "RelativeTimeUpdatedEvent for reactive integrations",
+    "Separate Duration class and utilities available as a standalone export"
+  ],
+  "publicApiSurface": [
+    "RelativeTimeElement (custom element: <relative-time>)",
+    "RelativeTimeUpdatedEvent",
+    "Duration class",
+    "elapsedTime(date, precision, now)",
+    "applyDuration(date, duration)",
+    "roundToSingleUnit(duration, opts)",
+    "getRelativeTimeUnit(duration, opts)",
+    "isDuration(str)",
+    "Attribute: datetime",
+    "Attribute: format ('relative'|'datetime'|'duration'|'auto'|'micro'|'elapsed')",
+    "Attribute: tense ('auto'|'past'|'future')",
+    "Attribute: precision ('year'|'month'|'day'|'hour'|'minute'|'second')",
+    "Attribute: threshold (ISO 8601 duration string)",
+    "Attribute: format-style ('long'|'short'|'narrow')",
+    "Attribute: time-zone (IANA timezone name)",
+    "Attribute: lang",
+    "Attribute: no-title",
+    "Attribute: prefix",
+    "Attribute: second, minute, hour, weekday, day, month, year, time-zone-name"
+  ]
+}

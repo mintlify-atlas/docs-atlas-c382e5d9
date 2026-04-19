@@ -1,0 +1,147 @@
+---
+title: "Make relative timestamps accessible"
+description: "Understand how relative-time-element handles the title attribute, aria-hidden, and no-title to build accessible, screen-reader-friendly timestamps."
+---
+
+The `<relative-time>` element provides several built-in behaviors that affect how timestamps are exposed to assistive technologies. Understanding these behaviors lets you decide between the default approach and a fully custom accessible experience.
+
+## The auto-generated `title` attribute
+
+By default, when the element renders, it automatically sets a `title` attribute on itself containing the full localized date and time — for example:
+
+```
+Apr 1, 2014, 4:30 PM PDT
+```
+
+This title appears as a tooltip when a sighted user hovers over the element with a mouse:
+
+```html
+<!-- The element auto-sets title="Apr 1, 2014, 4:30 PM PDT" -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  10 years ago
+</relative-time>
+```
+
+<Warning>
+  The `title` attribute is **not accessible to screen reader or keyboard users** by default. Keyboard users cannot trigger the tooltip, and most screen readers either ignore `title` or announce it inconsistently. Do not rely on the auto-generated `title` as your sole source of accessible date context.
+</Warning>
+
+## The `no-title` attribute
+
+Adding `no-title` to the element prevents it from generating or setting the `title` attribute at all. This is the starting point for building a fully custom, accessible tooltip:
+
+```html
+<relative-time datetime="2014-04-01T16:30:00-08:00" no-title>
+  10 years ago
+</relative-time>
+```
+
+With `no-title` applied:
+
+- No `title` attribute is written to the element.
+- No mouse-hover tooltip appears.
+- You have full control to implement your own accessible disclosure pattern.
+
+## The `aria-hidden` attribute
+
+When `aria-hidden="true"` is set on `<relative-time>`, that attribute is propagated into the shadow DOM span. This removes the timestamp from the accessibility tree entirely, making it invisible to screen readers.
+
+Use this when the timestamp is purely decorative — for instance, when the date is already conveyed in surrounding visible text and the relative timestamp would cause redundant announcements:
+
+```html
+<!-- The button label already conveys the action; the timestamp is decorative -->
+<button>
+  Delete post
+  <relative-time aria-hidden="true" datetime="2014-04-01T16:30:00-08:00">
+    Apr 1, 2014
+  </relative-time>
+</button>
+```
+
+<Note>
+  `aria-hidden="true"` does not prevent the element from being visible on screen. It only removes it from the accessibility tree. Use it when sighted users benefit from seeing the timestamp, but screen reader users already have the context they need.
+</Note>
+
+## Building a custom accessible tooltip
+
+Using `no-title` with a custom tooltip implementation gives screen reader and keyboard users access to the full date. The general pattern is:
+
+1. Add `no-title` to remove the auto-generated title.
+2. Render a hidden element containing the full date string.
+3. Use `aria-describedby` to associate it with the `<relative-time>` element.
+4. Show the element visually on focus or hover using your tooltip library.
+
+```html
+<span class="timestamp-wrapper">
+  <relative-time
+    id="ts-1"
+    datetime="2014-04-01T16:30:00-08:00"
+    no-title
+    aria-describedby="ts-1-tooltip"
+  >
+    10 years ago
+  </relative-time>
+  <span id="ts-1-tooltip" role="tooltip" class="visually-hidden">
+    April 1, 2014 at 4:30 PM PDT
+  </span>
+</span>
+```
+
+```css
+/* Hide tooltip text visually but keep it in the accessibility tree */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+```
+
+<Tip>
+  If your UI framework provides a tooltip component with built-in accessible behavior (such as Radix UI's `Tooltip` or Headless UI's `Tooltip`), prefer using that over a hand-rolled solution. Pair it with `no-title` on `<relative-time>` to prevent the native tooltip from competing.
+</Tip>
+
+## Keeping live regions in sync
+
+The element fires a `RelativeTimeUpdatedEvent` whenever its displayed text changes — for example, when "just now" transitions to "a minute ago". You can listen for this event and update an `aria-live` region to announce the change to screen reader users:
+
+```html
+<relative-time id="live-ts" datetime="2014-04-01T16:30:00-08:00" no-title>
+  10 years ago
+</relative-time>
+<span aria-live="polite" aria-atomic="true" class="visually-hidden" id="live-region"></span>
+```
+
+```js
+const el = document.getElementById('live-ts')
+const region = document.getElementById('live-region')
+
+el.addEventListener('relative-time-updated', (event) => {
+  region.textContent = event.newText
+})
+```
+
+<Note>
+  `RelativeTimeUpdatedEvent` exposes `oldText`, `newText`, `oldTitle`, and `newTitle` properties. Use `newText` to update your live region, and `newTitle` if you are managing a custom tooltip that shows the full date.
+</Note>
+
+## Summary
+
+<CardGroup cols={2}>
+  <Card title="Default behavior" icon="circle-info">
+    The element auto-sets a `title` with the full date. Useful as a mouse tooltip, but not accessible to keyboard or screen reader users.
+  </Card>
+  <Card title="no-title" icon="circle-xmark">
+    Suppresses the auto-generated `title`, giving you a clean slate to implement a custom accessible disclosure pattern.
+  </Card>
+  <Card title="aria-hidden" icon="eye-slash">
+    Propagated into the shadow DOM span. Use for decorative timestamps where the context is provided elsewhere.
+  </Card>
+  <Card title="RelativeTimeUpdatedEvent" icon="rotate">
+    Fires when the displayed text changes. Use it to keep `aria-live` regions synchronized with auto-updating timestamps.
+  </Card>
+</CardGroup>

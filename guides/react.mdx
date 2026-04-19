@@ -1,0 +1,186 @@
+---
+title: "Use relative-time-element in React"
+description: "Register the relative-time custom element in a React project using TypeScript type declarations and useEffect for reactive event handling."
+---
+
+Custom elements work in any React project, but TypeScript does not know about `<relative-time>` by default. You need to declare the element type once — then you can use `<relative-time>` anywhere in your JSX just like a native HTML element.
+
+## Step 1: Install the package
+
+```bash
+npm install @github/relative-time-element
+```
+
+## Step 2: Declare the element type
+
+Create a type declaration file (for example, `relative-time.d.ts`) in your project's `src/` directory, or add the declaration to an existing `global.d.ts`. This tells TypeScript about the `<relative-time>` JSX element and maps its attributes to the `RelativeTimeElement` class:
+
+```ts
+import {RelativeTimeElement} from '@github/relative-time-element'
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'relative-time': React.DetailedHTMLProps<React.HTMLAttributes<RelativeTimeElement>, RelativeTimeElement> &
+        Partial<Omit<RelativeTimeElement, keyof HTMLElement>>
+    }
+  }
+}
+```
+
+This gives you full type checking for all `<relative-time>` attributes (`datetime`, `format`, `tense`, `lang`, `time-zone`, `no-title`, and so on) directly in JSX.
+
+## Step 3: Register the custom element
+
+Import the package in your application's root file (such as `main.tsx` or `App.tsx`) to register the custom element before any component tries to render it:
+
+```ts
+import '@github/relative-time-element'
+```
+
+You only need this import once per application. After registration, `customElements.get('relative-time')` returns the `RelativeTimeElement` class, and the browser handles upgrades automatically.
+
+<Note>
+  Import order matters. Make sure `@github/relative-time-element` is imported before any component that renders `<relative-time>`. Placing it at the top of your entry point (`main.tsx`) is the safest approach.
+</Note>
+
+## Step 4: Use the element in a component
+
+Once the type is declared and the element is registered, you can use `<relative-time>` in JSX like any other element:
+
+```tsx
+import '@github/relative-time-element'
+
+interface PostMetaProps {
+  publishedAt: string // ISO 8601 string, e.g. "2024-06-01T12:00:00Z"
+  updatedAt?: string
+}
+
+export function PostMeta({publishedAt, updatedAt}: PostMetaProps) {
+  return (
+    <div className="post-meta">
+      <span>
+        Published{' '}
+        <relative-time datetime={publishedAt} format="relative">
+          {new Date(publishedAt).toLocaleDateString()}
+        </relative-time>
+      </span>
+      {updatedAt && (
+        <span>
+          Updated{' '}
+          <relative-time datetime={updatedAt} format="relative" no-title>
+            {new Date(updatedAt).toLocaleDateString()}
+          </relative-time>
+        </span>
+      )}
+    </div>
+  )
+}
+```
+
+## Handling updates with `useEffect`
+
+The element fires a `relative-time-updated` event whenever the displayed text changes. Use a `ref` and `useEffect` to subscribe:
+
+```tsx
+import {useEffect, useRef} from 'react'
+import '@github/relative-time-element'
+import type {RelativeTimeUpdatedEvent} from '@github/relative-time-element'
+
+interface LiveTimestampProps {
+  datetime: string
+}
+
+export function LiveTimestamp({datetime}: LiveTimestampProps) {
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    const handleUpdate = (event: RelativeTimeUpdatedEvent) => {
+      console.log(`Changed from "${event.oldText}" to "${event.newText}"`)
+    }
+
+    el.addEventListener('relative-time-updated', handleUpdate as EventListener)
+    return () => {
+      el.removeEventListener('relative-time-updated', handleUpdate as EventListener)
+    }
+  }, [])
+
+  return (
+    <relative-time ref={ref} datetime={datetime} format="relative">
+      {new Date(datetime).toLocaleDateString()}
+    </relative-time>
+  )
+}
+```
+
+<Tip>
+  You can also use `el.onRelativeTimeUpdated` as a direct event handler property if you prefer the DOM property style over `addEventListener`.
+</Tip>
+
+## React 18 and 19 compatibility
+
+Custom elements are supported in React 18 and React 19. React 19 improved custom element support by mapping unknown props to attributes instead of properties, which aligns better with how `<relative-time>` expects its attributes.
+
+<CardGroup cols={2}>
+  <Card title="React 18" icon="react">
+    Custom elements work, but some complex attribute types may require casting. The type declaration approach shown above resolves most issues.
+  </Card>
+  <Card title="React 19" icon="react">
+    Improved native custom element support — props are passed as attributes by default, matching the behavior the type declaration expects.
+  </Card>
+</CardGroup>
+
+<Warning>
+  In React 18, boolean attributes like `no-title` must be passed as `no-title=""` or `no-title={true}` — not as a bare attribute. The TypeScript declaration handles this automatically via the `Partial<Omit<RelativeTimeElement, keyof HTMLElement>>` intersection type.
+</Warning>
+
+## Complete file layout
+
+<CodeGroup>
+
+```ts src/relative-time.d.ts
+import {RelativeTimeElement} from '@github/relative-time-element'
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'relative-time': React.DetailedHTMLProps<React.HTMLAttributes<RelativeTimeElement>, RelativeTimeElement> &
+        Partial<Omit<RelativeTimeElement, keyof HTMLElement>>
+    }
+  }
+}
+```
+
+```ts src/main.tsx
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import '@github/relative-time-element'
+import App from './App'
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+)
+```
+
+```tsx src/components/Timestamp.tsx
+interface TimestampProps {
+  datetime: string
+  format?: 'relative' | 'datetime' | 'duration'
+  lang?: string
+}
+
+export function Timestamp({datetime, format = 'relative', lang}: TimestampProps) {
+  return (
+    <relative-time datetime={datetime} format={format} lang={lang}>
+      {new Date(datetime).toLocaleDateString()}
+    </relative-time>
+  )
+}
+```
+
+</CodeGroup>

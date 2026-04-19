@@ -1,97 +1,88 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "relative-time-element: Localized time web component"
+description: "A web component that extends the HTML <time> element to display auto-updating, localized relative, absolute, or duration timestamps in the browser."
 ---
 
-## Setting up
+`relative-time-element` is a lightweight web component from GitHub that wraps the standard `<time>` element to automatically display localized timestamps in your users' local timezone and language — without any server-side logic. It supports relative ("5 minutes ago"), absolute ("Apr 1, 2014"), and duration ("2 hours, 30 minutes") formats, and auto-updates in real time using the browser's native `Intl` APIs.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the package and render your first localized timestamp in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Format modes" icon="clock" href="/formats/relative">
+    Learn the three display formats: relative, datetime, and duration.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Attribute reference" icon="list" href="/api/attributes">
+    Full reference for every HTML attribute supported by the element.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Localization guide" icon="globe" href="/guides/localization">
+    Configure language, timezone, and locale-aware formatting.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+The server renders static HTML with a fallback timestamp inside `<relative-time>`. When the page loads, the web component replaces the fallback text with a live, localized string — no round-trips, no server locale detection required. If JavaScript is disabled, the original fallback text remains visible.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+```html
+<!-- Server renders this (cacheable, locale-agnostic) -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  April 1, 2014
+</relative-time>
 
-## Need inspiration?
+<!-- Browser renders this (localized to the user) -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  on Apr 1, 2014
+</relative-time>
+```
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Auto-updating" icon="rotate">
+    Timestamps refresh automatically — "just now" becomes "2 minutes ago" without a page reload.
+  </Card>
+  <Card title="Full localization" icon="language">
+    Uses the browser's `lang` attribute and `Intl` APIs to display dates in the user's language and locale.
+  </Card>
+  <Card title="Timezone support" icon="map-pin">
+    Set the `time-zone` attribute to any IANA timezone name, with cascade inheritance from ancestor elements.
+  </Card>
+  <Card title="Progressive enhancement" icon="layer-group">
+    Works with server-cached HTML — the element degrades gracefully if JavaScript is unavailable.
+  </Card>
+  <Card title="Shadow DOM styling" icon="paintbrush">
+    Style the rendered text from outside using the `::part(root)` CSS pseudo-element.
+  </Card>
+  <Card title="Framework ready" icon="puzzle-piece">
+    Works in React, Vue, or any framework that supports custom elements.
+  </Card>
+</CardGroup>
+
+## Get started
+
+<Steps>
+  <Step title="Install">
+    Add the package via npm or load it from a CDN.
+
+    ```bash
+    npm install @github/relative-time-element
+    ```
+  </Step>
+  <Step title="Import">
+    Import the module to register the custom element.
+
+    ```js
+    import '@github/relative-time-element'
+    ```
+  </Step>
+  <Step title="Use it in HTML">
+    Add a `<relative-time>` element with a valid ISO 8601 `datetime` attribute.
+
+    ```html
+    <relative-time datetime="2014-04-01T16:30:00-08:00">
+      April 1, 2014
+    </relative-time>
+    ```
+  </Step>
+</Steps>

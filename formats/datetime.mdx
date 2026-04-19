@@ -1,0 +1,221 @@
+---
+title: 'Datetime format: absolute localized dates'
+description: 'Display fully localized absolute dates like "Wed, 26 Aug 2021" using Intl.DateTimeFormat with per-attribute control over every date and time component.'
+---
+
+The `datetime` format displays a localized absolute date rather than a relative phrase. It delegates all formatting to the browser's [`Intl.DateTimeFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat) API, which respects the user's locale and language automatically. Use this format when you always want to show the full date regardless of how far in the past or future it is.
+
+## Basic usage
+
+Set `format="datetime"` on the element. The browser picks up the user's locale from the `lang` attribute (or the nearest ancestor with one) and formats the date accordingly.
+
+```html
+<relative-time datetime="2021-08-26T00:00:00Z" format="datetime">
+  Aug 26, 2021
+</relative-time>
+```
+
+With an `en` locale and default options this renders as:
+
+```
+Wed, 26 Aug 2021
+```
+
+If the datetime year matches the current year, the year is omitted by default:
+
+```
+Sat, 31 Dec
+```
+
+## Format style defaults
+
+The `format-style` attribute controls the default verbosity of the `weekday` and `month` components. When you do not set `format-style`, the datetime format uses `"short"`.
+
+| `format-style` | `weekday` default | `month` default | Example                   |
+| :------------- | :---------------- | :-------------- | :------------------------ |
+| `long`         | `long`            | `long`          | Wednesday, 26 August 2021 |
+| `short`        | `short`           | `short`         | Wed, 26 Aug 2021          |
+| `narrow`       | `narrow`          | `narrow`        | W, 26 A 2021              |
+
+Setting `format-style` changes both `weekday` and `month` simultaneously unless you override them individually.
+
+```html
+<relative-time datetime="2021-08-26T00:00:00Z" format="datetime" format-style="long">
+  Aug 26, 2021
+</relative-time>
+```
+
+## Adding time
+
+By default the datetime format shows only the date. Add `hour`, `minute`, and optionally `second` to include time components.
+
+```html
+<!-- Shows date and time, e.g. "Wed, 26 Aug 2021, 12:00 PM" -->
+<relative-time
+  datetime="2021-08-26T12:00:00Z"
+  format="datetime"
+  hour="numeric"
+  minute="2-digit"
+>
+  Aug 26, 2021
+</relative-time>
+
+<!-- Includes seconds -->
+<relative-time
+  datetime="2021-08-26T12:00:30Z"
+  format="datetime"
+  hour="numeric"
+  minute="2-digit"
+  second="2-digit"
+>
+  Aug 26, 2021
+</relative-time>
+```
+
+## Attribute reference
+
+Each attribute maps directly to an `Intl.DateTimeFormat` option. Values you set are passed through unchanged.
+
+### `second`
+
+Controls seconds display. Omit to hide seconds.
+
+| Value     | Example |
+| :-------- | :------ |
+| `numeric` | `1`     |
+| `2-digit` | `01`    |
+
+### `minute`
+
+Controls minutes display. Omit to hide minutes.
+
+| Value     | Example |
+| :-------- | :------ |
+| `numeric` | `5`     |
+| `2-digit` | `05`    |
+
+### `hour`
+
+Controls hours display. Omit to hide hours.
+
+| Value     | Example               |
+| :-------- | :-------------------- |
+| `numeric` | `1 PM` / `13`         |
+| `2-digit` | `01 PM` / `13`        |
+
+### `weekday`
+
+Controls weekday display. When `format="datetime"` and no explicit value is set, defaults to the current `format-style`.
+
+| Value    | Example     |
+| :------- | :---------- |
+| `long`   | `Wednesday` |
+| `short`  | `Wed`       |
+| `narrow` | `W`         |
+
+Set `weekday=""` (empty string) to suppress the weekday even when a `format-style` is active.
+
+### `day`
+
+Controls day-of-month display. Defaults to `"numeric"`.
+
+| Value     | Example |
+| :-------- | :------ |
+| `numeric` | `1`     |
+| `2-digit` | `01`    |
+
+### `month`
+
+Controls month display. When `format="datetime"` and no explicit value is set, defaults to the current `format-style`.
+
+| Value     | Example   |
+| :-------- | :-------- |
+| `numeric` | `8`       |
+| `2-digit` | `08`      |
+| `short`   | `Aug`     |
+| `long`    | `August`  |
+| `narrow`  | `A`       |
+
+### `year`
+
+Controls year display. When unset, the year is omitted if the `datetime` is in the current calendar year, and defaults to `"numeric"` if the year differs from the current year.
+
+| Value     | Example |
+| :-------- | :------ |
+| `numeric` | `2021`  |
+| `2-digit` | `21`    |
+
+### `time-zone-name`
+
+Appends a timezone label to the formatted output. Omit to hide the timezone.
+
+| Value          | Example              |
+| :------------- | :------------------- |
+| `short`        | `EDT`                |
+| `long`         | `Eastern Daylight Time` |
+| `shortOffset`  | `GMT-4`              |
+| `longOffset`   | `GMT-04:00`          |
+| `shortGeneric` | `ET`                 |
+| `longGeneric`  | `Eastern Time`       |
+
+## Examples
+
+### Date with custom weekday and compact year
+
+```html
+<relative-time
+  datetime="1970-01-01T00:00:00Z"
+  format="datetime"
+  weekday="narrow"
+  year="2-digit"
+  month="narrow"
+  day="numeric"
+  hour="numeric"
+  minute="2-digit"
+  second="2-digit"
+>
+  Jan 1 1970
+</relative-time>
+```
+
+### Date with timezone label
+
+```html
+<relative-time
+  datetime="2024-06-01T12:00:00Z"
+  format="datetime"
+  hour="numeric"
+  minute="2-digit"
+  time-zone-name="short"
+  time-zone="America/New_York"
+>
+  Jun 1, 2024
+</relative-time>
+```
+
+### Localized to a different language
+
+The `lang` attribute (standard HTML global attribute) controls the locale passed to `Intl.DateTimeFormat`. You can set it on the element or any ancestor.
+
+```html
+<!-- Displayed in Hebrew -->
+<relative-time datetime="2019-08-12T20:50:00Z" format="datetime" lang="he">
+  Aug 12, 2019
+</relative-time>
+```
+
+## Format cheatsheet
+
+The table below compares the four format modes for the same datetime, using an `en` locale:
+
+| `format=datetime`  | `format=relative` | `format=duration`                                | `format=micro` |
+| :----------------: | :---------------: | :----------------------------------------------: | :------------: |
+| Wed 26 May 2024    | in 2 years        | 2 years, 10 days, 3 hours, 20 minutes, 8 seconds | 2y             |
+| Wed 26 Aug 2021    | 2 years ago       | 2 years, 10 days, 3 hours, 8 seconds             | 2y             |
+| Jan 15 2023        | in 30 days        | 30 days, 4 hours, 20 minutes, 8 seconds          | 30d            |
+| Dec 15 2022        | 21 minutes ago    | 21 minutes, 30 seconds                           | 21m            |
+| Dec 15 2022        | 37 seconds ago    | 37 seconds                                       | 1m             |
+
+<Note>
+  The `tense` and `precision` attributes have no effect when `format="datetime"`. Use them with `format="relative"` or `format="duration"` instead.
+</Note>

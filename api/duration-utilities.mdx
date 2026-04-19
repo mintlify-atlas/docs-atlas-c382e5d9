@@ -1,0 +1,215 @@
+---
+title: 'Duration utility functions reference'
+description: 'Utility functions exported from @github/relative-time-element/duration for parsing, calculating, applying, and rounding ISO 8601 durations.'
+---
+
+The `@github/relative-time-element/duration` module exports a set of utility functions alongside the `Duration` class. These functions handle the most common operations: validating duration strings, computing the elapsed time between two dates, applying a duration to a date, and rounding a duration down to its single most significant unit.
+
+```ts
+import {
+  isDuration,
+  elapsedTime,
+  applyDuration,
+  roundToSingleUnit,
+  getRelativeTimeUnit,
+} from '@github/relative-time-element/duration'
+```
+
+---
+
+## `isDuration`
+
+```ts
+isDuration(str: string): boolean
+```
+
+Returns `true` if `str` matches the ISO 8601 duration format, `false` otherwise. Accepts both positive and negative forms (e.g. `"-P30D"`).
+
+<ParamField path="str" type="string" required>
+  The string to test against the ISO 8601 duration pattern.
+</ParamField>
+
+```ts
+import { isDuration } from '@github/relative-time-element/duration'
+
+isDuration('P30D')            // true
+isDuration('PT2H30M')        // true
+isDuration('P1Y2M3DT4H5M6S') // true
+isDuration('-P7D')            // true
+isDuration('30 days')         // false
+isDuration('')                // false
+```
+
+---
+
+## `elapsedTime`
+
+```ts
+elapsedTime(date: Date, precision?: Unit, now?: number): Duration
+```
+
+Computes the `Duration` between `date` and a reference point in time (`now`). The returned duration is negative when `date` is in the past and positive when `date` is in the future.
+
+<ParamField path="date" type="Date" required>
+  The date to measure elapsed time from or to.
+</ParamField>
+
+<ParamField path="precision" type="Unit" default="'second'">
+  The finest unit to include in the result. Components smaller than `precision` are set to `0`. `Unit` is one of:
+
+  `'year'` | `'month'` | `'week'` | `'day'` | `'hour'` | `'minute'` | `'second'` | `'millisecond'`
+
+  Note: the `'week'` component is never populated by `elapsedTime` — weeks are always `0` in the returned `Duration`.
+</ParamField>
+
+<ParamField path="now" type="number" default="Date.now()">
+  The reference timestamp in milliseconds. Defaults to `Date.now()`.
+</ParamField>
+
+```ts
+import { elapsedTime } from '@github/relative-time-element/duration'
+
+const oneHourAgo = new Date(Date.now() - 3_600_000)
+const d = elapsedTime(oneHourAgo)
+
+console.log(d.hours)   // -1
+console.log(d.sign)    // -1  (in the past)
+
+// Limit precision to hours — minutes and seconds are omitted
+const coarse = elapsedTime(oneHourAgo, 'hour')
+console.log(coarse.minutes) // 0
+console.log(coarse.seconds) // 0
+```
+
+<Note>
+  `elapsedTime` is used internally by the `<relative-time>` element to determine the raw duration before formatting. You can use it directly if you need the full decomposed duration rather than a rounded display value.
+</Note>
+
+---
+
+## `applyDuration`
+
+```ts
+applyDuration(date: Date | number, duration: Duration): Date
+```
+
+Applies a `Duration` to a date, returning a new `Date` without modifying the original. The order in which components are applied depends on the sign of the duration:
+
+- **Positive duration (`sign >= 0`)** — largest units first: years → months → days/weeks → hours → minutes → seconds.
+- **Negative duration (`sign < 0`)** — smallest units first: seconds → minutes → hours → days/weeks → months → years.
+
+This asymmetry preserves expected calendar arithmetic around month boundaries.
+
+<ParamField path="date" type="Date | number" required>
+  The base date to apply the duration to. Accepts a `Date` object or a Unix timestamp in milliseconds.
+</ParamField>
+
+<ParamField path="duration" type="Duration" required>
+  The `Duration` to apply. Use a negative duration to move backwards in time.
+</ParamField>
+
+```ts
+import { applyDuration, Duration } from '@github/relative-time-element/duration'
+
+const base = new Date('2024-01-31')
+
+// Add 1 month (positive — largest units first)
+const next = applyDuration(base, Duration.from('P1M'))
+console.log(next.toISOString()) // "2024-02-29T00:00:00.000Z" (clamped to Feb)
+
+// Subtract 30 days (negative — smallest units first)
+const prev = applyDuration(base, Duration.from('-P30D'))
+console.log(prev.toISOString()) // "2024-01-01T00:00:00.000Z"
+```
+
+<Note>
+  `applyDuration` is used internally by `Duration.compare` to resolve durations to concrete timestamps for comparison.
+</Note>
+
+---
+
+## `roundToSingleUnit`
+
+```ts
+roundToSingleUnit(duration: Duration, opts?: { relativeTo?: Date | number }): Duration
+```
+
+Rounds a multi-component `Duration` down to whichever single unit best represents it. For example, 1 hour and 55 minutes rounds up to 2 hours; 6 days rounds up to 1 week. The returned `Duration` has at most one non-zero component.
+
+<ParamField path="duration" type="Duration" required>
+  The duration to round. If `duration.blank` is `true`, the original instance is returned unchanged.
+</ParamField>
+
+<ParamField path="opts.relativeTo" type="Date | number" default="Date.now()">
+  The reference date used for calendar-aware rounding of days into months and years. Because months have different lengths, the number of days in a month depends on which month you are in. Defaults to `Date.now()`.
+</ParamField>
+
+```ts
+import { roundToSingleUnit, Duration } from '@github/relative-time-element/duration'
+
+// 1 hour 55 minutes → 2 hours
+const d1 = new Duration(0, 0, 0, 0, 1, 55)
+const r1 = roundToSingleUnit(d1)
+console.log(r1.hours)   // 2
+console.log(r1.minutes) // 0
+
+// 6 days → 1 week
+const d2 = new Duration(0, 0, 0, 6)
+const r2 = roundToSingleUnit(d2)
+console.log(r2.weeks) // 1
+console.log(r2.days)  // 0
+
+// Negative durations are preserved
+const d3 = new Duration(0, 0, 0, -6)
+const r3 = roundToSingleUnit(d3)
+console.log(r3.weeks) // -1
+```
+
+<Note>
+  `roundToSingleUnit` is used internally by the `relative-time` element when `format="relative"` to produce display values like "3 days ago" or "in 2 hours".
+</Note>
+
+---
+
+## `getRelativeTimeUnit`
+
+```ts
+getRelativeTimeUnit(
+  duration: Duration,
+  opts?: { relativeTo?: Date | number }
+): [number, Intl.RelativeTimeFormatUnit]
+```
+
+Returns a `[value, unit]` tuple that can be passed directly to `Intl.RelativeTimeFormat.prototype.format()`. Internally calls `roundToSingleUnit` first, then finds the first non-zero component.
+
+<ParamField path="duration" type="Duration" required>
+  The duration to convert to a relative time unit. If the rounded result is blank, returns `[0, 'second']`.
+</ParamField>
+
+<ParamField path="opts.relativeTo" type="Date | number" default="Date.now()">
+  Forwarded to `roundToSingleUnit`. The reference date for calendar-aware rounding.
+</ParamField>
+
+The return value is a tuple `[number, Intl.RelativeTimeFormatUnit]`:
+
+- The number is the signed value (negative for past, positive for future).
+- The unit string is one of `'year'`, `'month'`, `'week'`, `'day'`, `'hour'`, `'minute'`, `'second'` — compatible with `Intl.RelativeTimeFormat`.
+
+Note: `'millisecond'` is never returned, even if the duration contains only a milliseconds component.
+
+```ts
+import { getRelativeTimeUnit, Duration } from '@github/relative-time-element/duration'
+
+const d = new Duration(0, 0, 0, -3) // 3 days ago
+const [value, unit] = getRelativeTimeUnit(d)
+
+console.log(value) // -3
+console.log(unit)  // "day"
+
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+console.log(rtf.format(value, unit)) // "3 days ago"
+```
+
+<Note>
+  `getRelativeTimeUnit` is used internally by `relative-time` elements to produce the final localised string when `format="relative"`.
+</Note>

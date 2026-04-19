@@ -1,0 +1,103 @@
+---
+title: "Style relative-time-element with CSS"
+description: "Use the CSS ::part(root) pseudo-element to style text rendered inside the Shadow DOM of relative-time-element from any external stylesheet."
+---
+
+The `<relative-time>` element renders its formatted timestamp inside a Shadow DOM. This means the rendered text is isolated from your page's normal CSS cascade, but the element deliberately exposes a CSS part named `root` so you can reach inside and style it from any external stylesheet.
+
+## How the Shadow DOM is structured
+
+When the element upgrades, it creates a shadow root and renders the following markup inside it:
+
+```html
+<!-- Inside shadow root -->
+<span part="root">10 minutes ago</span>
+```
+
+The `part="root"` attribute makes this `<span>` addressable from outside the shadow root using the `::part()` CSS pseudo-element. You cannot target the `<span>` directly with a class or descendant selector — `::part()` is the only supported styling hook.
+
+## Styling with `::part(root)`
+
+Use `relative-time::part(root)` to apply any text-level CSS to the rendered timestamp:
+
+```css
+relative-time::part(root) {
+  color: rebeccapurple;
+  font-weight: bold;
+}
+```
+
+You can also style pseudo-elements on the part, such as `::selection`:
+
+```css
+relative-time::part(root)::selection {
+  background: lightgreen;
+}
+```
+
+### Complete example
+
+```css
+/* Color and weight for all relative-time elements */
+relative-time::part(root) {
+  color: rebeccapurple;
+  font-weight: bold;
+}
+
+/* Custom selection highlight */
+relative-time::part(root)::selection {
+  background: lightgreen;
+}
+```
+
+```html
+<p>
+  Last updated
+  <relative-time datetime="2024-06-01T12:00:00Z">Jun 1, 2024</relative-time>
+</p>
+```
+
+## What you can and cannot style
+
+**You can style** anything that applies to text content within an inline element:
+
+- Color (`color`, `background-color`)
+- Typography (`font-family`, `font-size`, `font-weight`, `font-style`, `line-height`)
+- Text decoration (`text-decoration`, `text-underline-offset`)
+- Selection behavior (`::selection` pseudo-element)
+- Opacity and visibility
+
+**You cannot directly style** structural or layout properties of the inner `<span>` from outside the shadow root, beyond what `::part()` allows. However, the `<relative-time>` element itself is a regular inline element in the light DOM, and you can apply layout and display properties directly to it.
+
+## Styling the element itself
+
+Because `<relative-time>` is an inline element by default, you can control layout by targeting the element tag directly — no `::part()` needed:
+
+```css
+/* Change display mode */
+relative-time {
+  display: inline-block;
+  margin-left: 4px;
+}
+
+/* Scope to a specific context */
+.comment-meta relative-time {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+```
+
+<Note>
+  Styles applied directly to `relative-time` (the element itself) affect its box model and position. Styles applied via `::part(root)` affect the text rendered inside the shadow root. Use both together to achieve full control over appearance and layout.
+</Note>
+
+<Tip>
+  To scope your styles to a specific instance, use an attribute selector or a parent context selector:
+
+  ```css
+  .sidebar relative-time::part(root) {
+    font-size: 0.75rem;
+    color: #555;
+  }
+  ```
+</Tip>

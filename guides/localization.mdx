@@ -1,0 +1,150 @@
+---
+title: "Localize timestamps with lang and time-zone"
+description: "Control language and timezone for relative-time-element using the lang and time-zone attributes, with cascade inheritance from ancestor elements."
+---
+
+The `<relative-time>` element uses the browser's `Intl` APIs to format timestamps. Two attributes control locale-specific output: `lang` determines the language and number formatting, while `time-zone` sets the IANA timezone used for display. Both attributes support cascade inheritance — you can set them on a parent element to apply them to every `<relative-time>` descendant at once.
+
+## The `lang` attribute
+
+The `lang` attribute is a [standard HTML global attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang). When present on a `<relative-time>` element, its value is passed directly to `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat` to produce locale-aware output.
+
+If the element does not have a `lang` attribute, it walks up the DOM tree and uses the value from the closest ancestor that has one — including `<html lang="...">`. If no `lang` is found anywhere in the tree, it falls back to `"en"`.
+
+<Steps>
+  <Step title="Set lang directly on the element">
+    Apply `lang` to a single timestamp to override the page locale for that element only.
+
+    ```html
+    <relative-time datetime="2019-08-12T20:50:00.000Z" lang="pl">
+      Aug 12, 2019
+    </relative-time>
+    ```
+
+    With `lang="pl"` (Polish), the element formats the date using Polish locale rules.
+  </Step>
+
+  <Step title="Set lang on a parent element">
+    Setting `lang` on a container element applies it to every `<relative-time>` inside that container.
+
+    ```html
+    <section lang="fr">
+      <p>Publié <relative-time datetime="2019-08-12T20:50:00.000Z">Aug 12, 2019</relative-time></p>
+      <p>Mis à jour <relative-time datetime="2024-01-01T00:00:00.000Z">Jan 1, 2024</relative-time></p>
+    </section>
+    ```
+
+    Both timestamps inside the `<section>` will use French (`fr`) formatting without needing individual `lang` attributes.
+  </Step>
+
+  <Step title="Use the document-level lang">
+    The most common pattern is to set `lang` on the `<html>` element. All `<relative-time>` elements on the page inherit it automatically.
+
+    ```html
+    <html lang="he">
+      <body>
+        <relative-time datetime="2019-08-12T20:50:00.000Z" format="datetime">
+          Aug 12, 2019
+        </relative-time>
+      </body>
+    </html>
+    ```
+
+    With Hebrew (`he`), the element renders the date in right-to-left numeral and month formatting.
+  </Step>
+</Steps>
+
+### Locale examples
+
+The table below shows how the same timestamp renders across different `lang` values when using `format="relative"`:
+
+| `lang` | Language | Example output |
+| :----- | :------- | :------------- |
+| `en`   | English  | 4 years ago    |
+| `pl`   | Polish   | 4 lata temu    |
+| `he`   | Hebrew   | לפני 4 שנים    |
+| `fr`   | French   | il y a 4 ans   |
+
+<CodeGroup>
+
+```html Polish (pl)
+<relative-time datetime="2019-08-12T20:50:00.000Z" lang="pl" prefix="">
+  Aug 12, 2019
+</relative-time>
+```
+
+```html Hebrew (he) — datetime format
+<relative-time datetime="2019-08-12T20:50:00.000Z" format="datetime" lang="he">
+  Aug 12, 2019
+</relative-time>
+```
+
+```html French (fr) — duration format
+<relative-time datetime="2019-08-12T20:50:00.000Z" format="duration" lang="fr">
+  Aug 12, 2019
+</relative-time>
+```
+
+</CodeGroup>
+
+## The `time-zone` attribute
+
+The `time-zone` attribute accepts any [IANA timezone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) (for example, `America/New_York`, `Europe/London`, `Asia/Tokyo`). When set, it is passed directly to `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat` as the `timeZone` option.
+
+Like `lang`, this attribute also walks up the DOM tree: if `time-zone` is not present on the element itself, the element looks for it on the closest ancestor. If no ancestor has `time-zone`, the browser's local timezone is used.
+
+<Steps>
+  <Step title="Set time-zone on a single element">
+    ```html
+    <relative-time
+      datetime="2024-06-01T12:00:00Z"
+      format="datetime"
+      hour="numeric"
+      minute="2-digit"
+      time-zone-name="short"
+      time-zone="America/New_York"
+    >
+      June 1, 2024 8:00am EDT
+    </relative-time>
+    ```
+
+    This renders `Jun 1, 2024, 8:00 AM EDT` regardless of where the visitor is located.
+  </Step>
+
+  <Step title="Set time-zone on a parent to affect all children">
+    Place `time-zone` on a container element to apply a consistent timezone to every `<relative-time>` inside it.
+
+    ```html
+    <div time-zone="Europe/London">
+      <p>Created: <relative-time datetime="2024-03-15T09:00:00Z" format="datetime">Mar 15, 2024</relative-time></p>
+      <p>Updated: <relative-time datetime="2024-06-01T14:30:00Z" format="datetime">Jun 1, 2024</relative-time></p>
+    </div>
+    ```
+
+    Both timestamps will display in London time (GMT/BST depending on daylight saving).
+  </Step>
+
+  <Step title="Set time-zone globally on the html element">
+    To enforce a single timezone across the entire page, set `time-zone` on the `<html>` element.
+
+    ```html
+    <html lang="en" time-zone="America/Los_Angeles">
+      <body>
+        <relative-time datetime="2024-06-01T12:00:00Z" format="datetime">
+          Jun 1, 2024
+        </relative-time>
+      </body>
+    </html>
+    ```
+
+    Every `<relative-time>` on the page inherits `America/Los_Angeles` unless overridden by a closer ancestor or the element itself.
+  </Step>
+</Steps>
+
+<Tip>
+  If you want all timestamps on a page to reflect a fixed timezone — for example, in a scheduling app where all times are shown in UTC — set `time-zone="UTC"` on the `<html>` element.
+</Tip>
+
+<Note>
+  The `time-zone` attribute affects display formatting only. The `datetime` attribute should always be an ISO 8601 UTC string; the timezone only changes how it is presented to the user.
+</Note>

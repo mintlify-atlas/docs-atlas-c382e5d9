@@ -1,80 +1,145 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with relative-time-element"
+description: "Install @github/relative-time-element via npm, yarn, pnpm, or CDN and render your first localized, auto-updating timestamp in under five minutes."
 ---
 
-## Get started in three steps
+`relative-time-element` is published to npm as `@github/relative-time-element`. You can install it as a module dependency or load it directly from a CDN — no build step required for basic usage. Follow the steps below to go from zero to a working `<relative-time>` element on your page.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Install the package">
+    Add the package to your project using your preferred package manager:
 
-### Step 1: Set up your local environment
+    <CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash npm
+    npm install @github/relative-time-element
+    ```
 
-### Step 2: Deploy your changes
+    ```bash yarn
+    yarn add @github/relative-time-element
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash pnpm
+    pnpm add @github/relative-time-element
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    </CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Alternatively, load the pre-built bundle directly from unpkg — no installation needed:
 
-### Step 3: Go live
+    ```html
+    <script type="module" src="https://unpkg.com/@github/relative-time-element@latest/dist/bundle.js"></script>
+    ```
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Import and register the element">
+    Import the package in your JavaScript or TypeScript entry point. The import registers the `<relative-time>` custom element with the browser automatically:
 
-## Next steps
+    ```js
+    import '@github/relative-time-element'
+    ```
 
-Now that you have your docs running, explore these key features:
+    If you only need the `<relative-time>` element and not the duration utilities, you can import the narrower entry point:
+
+    ```js
+    import '@github/relative-time-element/relative-time/define'
+    ```
+
+    <Note>
+      The element self-registers on import. You do not need to call `customElements.define()` yourself.
+    </Note>
+  </Step>
+
+  <Step title="Add the element to your HTML">
+    Place a `<relative-time>` element anywhere in your HTML. You must provide:
+
+    - A `datetime` attribute containing a valid [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp.
+    - Fallback text content that will be shown if JavaScript is unavailable.
+
+    ```html
+    <relative-time datetime="2014-04-01T16:30:00-08:00">
+      April 1, 2014
+    </relative-time>
+    ```
+
+    When the browser loads the element, it replaces the fallback text with a localized string. With JavaScript disabled, the fallback text renders as-is.
+  </Step>
+</Steps>
+
+## Format examples
+
+Once the element is registered, you can control how timestamps are displayed using the `format` attribute.
+
+### Relative format
+
+Displays time relative to now, such as "20 days ago" or "in 3 hours". This is the default behavior when no `format` is specified.
+
+```html
+<relative-time datetime="2014-04-01T16:30:00-08:00" format="relative">
+  April 1, 2014
+</relative-time>
+<!-- Output: "on Apr 1, 2014" (since this date is more than 30 days ago) -->
+```
+
+### Datetime format
+
+Displays a fully localized absolute date using `Intl.DateTimeFormat`. The output respects the visitor's locale and the element's `lang` attribute.
+
+```html
+<relative-time datetime="2014-04-01T16:30:00-08:00" format="datetime">
+  April 1, 2014
+</relative-time>
+<!-- Output: "Tue, 1 Apr 2014" -->
+```
+
+You can include time components by adding `hour`, `minute`, and `second` attributes:
+
+```html
+<relative-time
+  datetime="2014-04-01T16:30:00-08:00"
+  format="datetime"
+  hour="numeric"
+  minute="2-digit"
+  second="2-digit"
+>
+  April 1, 2014
+</relative-time>
+<!-- Output: "Tue, 1 Apr 2014, 4:30:00 PM" (in an en-US locale) -->
+```
+
+### Duration format
+
+Displays the elapsed or remaining time broken down into human-readable units. Useful for countdowns and elapsed timers.
+
+```html
+<relative-time datetime="2038-01-19T03:14:08Z" format="duration">
+  January 19, 2038
+</relative-time>
+<!-- Output: "11 years, 8 months, 24 days, ..." (counting down to the date) -->
+```
+
+Use the `precision` attribute to limit how granular the output is:
+
+```html
+<relative-time datetime="2038-01-19T03:14:08Z" format="duration" precision="month">
+  January 19, 2038
+</relative-time>
+<!-- Output: "11 years, 8 months" -->
+```
+
+## What to read next
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Format modes" icon="clock" href="/formats/relative">
+    Deep-dive into relative, datetime, and duration formats with all available options.
+  </Card>
+  <Card title="Attribute reference" icon="list" href="/api/attributes">
+    Complete reference for every HTML attribute supported by the element.
+  </Card>
+  <Card title="Localization guide" icon="globe" href="/guides/localization">
+    Configure language, timezone, and locale-aware formatting.
+  </Card>
+  <Card title="Browser support" icon="browser" href="/browser-support">
+    Check which browsers are supported and how to add polyfills for older ones.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

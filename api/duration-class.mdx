@@ -1,0 +1,243 @@
+---
+title: 'Duration class: ISO 8601 duration values'
+description: 'The Duration class represents an ISO 8601 duration. Create, parse, compare, and format durations from @github/relative-time-element.'
+---
+
+The `Duration` class represents an ISO 8601 duration — a span of time expressed in years, months, weeks, days, hours, minutes, seconds, and milliseconds. It is modeled after the [Temporal.Duration](https://tc39.es/proposal-temporal/docs/duration.html) proposal and is the primary data structure used throughout `@github/relative-time-element` to represent elapsed and remaining time.
+
+```ts
+import { Duration } from '@github/relative-time-element/duration'
+```
+
+## Constructor
+
+```ts
+new Duration(
+  years?: number,
+  months?: number,
+  weeks?: number,
+  days?: number,
+  hours?: number,
+  minutes?: number,
+  seconds?: number,
+  milliseconds?: number
+)
+```
+
+All parameters are optional and default to `0`. All components must share the same sign — mixing positive and negative values in a single `Duration` is not supported.
+
+<ParamField path="years" type="number" default="0">
+  The years component of the duration.
+</ParamField>
+
+<ParamField path="months" type="number" default="0">
+  The months component of the duration.
+</ParamField>
+
+<ParamField path="weeks" type="number" default="0">
+  The weeks component of the duration.
+</ParamField>
+
+<ParamField path="days" type="number" default="0">
+  The days component of the duration.
+</ParamField>
+
+<ParamField path="hours" type="number" default="0">
+  The hours component of the duration.
+</ParamField>
+
+<ParamField path="minutes" type="number" default="0">
+  The minutes component of the duration.
+</ParamField>
+
+<ParamField path="seconds" type="number" default="0">
+  The seconds component of the duration.
+</ParamField>
+
+<ParamField path="milliseconds" type="number" default="0">
+  The milliseconds component of the duration.
+</ParamField>
+
+## Properties
+
+All properties are `readonly`. They are set once at construction and never change.
+
+<ResponseField name="years" type="number">
+  The years component.
+</ResponseField>
+
+<ResponseField name="months" type="number">
+  The months component.
+</ResponseField>
+
+<ResponseField name="weeks" type="number">
+  The weeks component.
+</ResponseField>
+
+<ResponseField name="days" type="number">
+  The days component.
+</ResponseField>
+
+<ResponseField name="hours" type="number">
+  The hours component.
+</ResponseField>
+
+<ResponseField name="minutes" type="number">
+  The minutes component.
+</ResponseField>
+
+<ResponseField name="seconds" type="number">
+  The seconds component.
+</ResponseField>
+
+<ResponseField name="milliseconds" type="number">
+  The milliseconds component.
+</ResponseField>
+
+<ResponseField name="sign" type="-1 | 0 | 1">
+  The overall sign of the duration. `-1` means the duration is negative (in the past), `1` means positive (in the future), and `0` means all components are zero.
+</ResponseField>
+
+<ResponseField name="blank" type="boolean">
+  `true` when all components are `0` (i.e., when `sign === 0`). Useful as a quick check for an empty duration.
+</ResponseField>
+
+## Static methods
+
+### `Duration.from(durationLike)`
+
+Creates a `Duration` from a string or plain object. This is the most common way to construct a `Duration` without calling the constructor directly.
+
+<ParamField path="durationLike" type="string | object" required>
+  An ISO 8601 duration string such as `"P30D"` or `"PT2H30M"`, or a plain object with any of the duration component keys (`years`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds`, `milliseconds`). Any field absent from the object defaults to `0`.
+
+  Throws a `RangeError` if the argument is not a string or object.
+</ParamField>
+
+```ts
+// From an ISO 8601 string
+Duration.from('P30D')             // 30 days
+Duration.from('PT2H30M')         // 2 hours, 30 minutes
+Duration.from('P1Y2M3DT4H5M6S') // full duration
+Duration.from('-P7D')            // negative 7 days
+
+// From a plain object
+Duration.from({ days: 30 })
+Duration.from({ years: 1, months: 6, hours: 12 })
+```
+
+### `Duration.compare(one, two)`
+
+Compares two duration-like values by the size of the time span they represent, regardless of sign. Both arguments are passed through `Duration.from()` before comparison.
+
+<ParamField path="one" type="string | object" required>
+  The first duration to compare.
+</ParamField>
+
+<ParamField path="two" type="string | object" required>
+  The second duration to compare.
+</ParamField>
+
+Returns `-1` if `one` represents a larger span than `two`, `1` if `two` is larger, and `0` if they are equal.
+
+```ts
+Duration.compare('P30D', 'P7D')   // -1  (30 days > 7 days)
+Duration.compare('PT1H', 'P1D')   //  1  (1 hour < 1 day)
+Duration.compare('P1W', 'P7D')    //  0  (equal spans)
+```
+
+<Note>
+  `Duration.compare` applies each duration to `Date.now()` and compares the absolute difference in milliseconds. This means calendar-aware units (months, years) are resolved against the current date at the time of the call.
+</Note>
+
+## Instance methods
+
+### `abs()`
+
+Returns a new `Duration` with every component made positive. The original `Duration` is not modified.
+
+```ts
+const d = Duration.from('-P1Y2M3D')
+d.sign       // -1
+d.abs().sign //  1
+
+const abs = d.abs()
+abs.years  // 1
+abs.months // 2
+abs.days   // 3
+```
+
+### `toLocaleString(locale, opts)`
+
+Formats the duration as a human-readable string using a `DurationFormat` formatter (an `Intl`-compatible ponyfill).
+
+<ParamField path="locale" type="string" required>
+  A BCP 47 language tag such as `"en"`, `"fr"`, or `"de"`.
+</ParamField>
+
+<ParamField path="opts" type="DurationFormatOptions" required>
+  Options passed to the underlying `DurationFormat` constructor. See the [Intl.DurationFormat proposal](https://tc39.es/proposal-intl-duration-format/) for available options such as `style` (`"long"`, `"short"`, `"narrow"`, `"digital"`).
+</ParamField>
+
+```ts
+const d = new Duration(0, 0, 0, 0, 2, 30)
+
+d.toLocaleString('en', { style: 'long' })    // "2 hours, 30 minutes"
+d.toLocaleString('en', { style: 'short' })   // "2 hr., 30 min."
+d.toLocaleString('en', { style: 'digital' }) // "2:30:00"
+d.toLocaleString('fr', { style: 'long' })    // "2 heures et 30 minutes"
+```
+
+## Usage examples
+
+### Parsing and inspecting a duration
+
+```ts
+import { Duration } from '@github/relative-time-element/duration'
+
+const d = Duration.from('P1Y2M3DT4H5M6S')
+
+console.log(d.years)   // 1
+console.log(d.months)  // 2
+console.log(d.days)    // 3
+console.log(d.hours)   // 4
+console.log(d.minutes) // 5
+console.log(d.seconds) // 6
+console.log(d.sign)    // 1
+console.log(d.blank)   // false
+```
+
+### Checking for an empty duration
+
+```ts
+const zero = new Duration()
+console.log(zero.blank) // true
+console.log(zero.sign)  // 0
+```
+
+### Sorting durations
+
+`Duration.compare` returns values compatible with `Array.prototype.sort`, so you can sort an array of duration strings from smallest to largest:
+
+```ts
+import { Duration } from '@github/relative-time-element/duration'
+
+const spans = ['P1Y', 'PT30M', 'P7D', 'PT1H']
+
+// Sort ascending (smallest span first)
+spans.sort((a, b) => -Duration.compare(a, b))
+// ['PT30M', 'PT1H', 'P7D', 'P1Y']
+```
+
+### Negating a duration
+
+```ts
+import { Duration } from '@github/relative-time-element/duration'
+
+const past = Duration.from('-P30D')
+const future = past.abs()
+
+console.log(past.sign)   // -1
+console.log(future.sign) //  1
+console.log(future.days) //  30
+```

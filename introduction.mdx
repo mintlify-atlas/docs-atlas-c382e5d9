@@ -1,0 +1,62 @@
+---
+title: "What is relative-time-element?"
+description: "A GitHub web component that wraps <time> to display auto-updating, localized timestamps using the browser's native Intl APIs — no server logic required."
+---
+
+`relative-time-element` is a web component from GitHub that extends the standard HTML `<time>` element to display timestamps in a localized, human-readable form. Once imported, the `<relative-time>` custom element reads the `datetime` attribute you provide, then uses the browser's built-in `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat` APIs to render a string that reflects the visitor's own locale, language, and timezone — automatically, and without any round-trips to your server.
+
+## How progressive enhancement works
+
+The core design principle behind `relative-time-element` is that your server can cache a single HTML fragment for all users, regardless of their locale. You render a reasonable fallback date string as the element's text content — for example, "April 1, 2014" — and include a machine-readable `datetime` attribute containing an ISO 8601 timestamp:
+
+```html
+<!-- Server renders this once and caches it -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  April 1, 2014
+</relative-time>
+```
+
+When the page loads in a visitor's browser, the JavaScript component reads the `datetime` attribute and replaces the fallback text with a properly localized string:
+
+```html
+<!-- Browser renders this, localized to the visitor -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  1 Apr 2014 21:30
+</relative-time>
+```
+
+If the visitor has JavaScript disabled, the original fallback text is displayed as-is. The element never breaks; it only enhances.
+
+## Intl API foundation
+
+`relative-time-element` delegates all locale-aware formatting to the browser's native `Intl` APIs:
+
+- **`Intl.RelativeTimeFormat`** — used for relative phrases like "5 minutes ago" or "in 3 days"
+- **`Intl.DateTimeFormat`** — used for localized absolute dates like "Wed, 26 Aug 2021"
+
+Both APIs are supported in all modern browsers. The element reads the `lang` attribute from the element or its nearest ancestor (falling back to `en`) to determine which locale to use, so internationalization requires no additional configuration beyond standard HTML.
+
+## Format modes
+
+The element supports three primary display formats, controlled by the `format` attribute:
+
+- **`relative`** — displays the time relative to now, such as "20 days ago" or "in 4 hours". Falls back to an absolute date once the timestamp is older than the configurable `threshold` (default: 30 days).
+- **`datetime`** — displays a fully localized absolute date and time, such as "Wed, 26 Aug 2021". The fields shown (weekday, month, year, time) are configurable.
+- **`duration`** — displays the elapsed or remaining time broken down into units, such as "4 hours, 2 minutes, 30 seconds". Useful for countdowns or elapsed timers.
+
+When no `format` is specified, the element defaults to `relative` behavior.
+
+## Auto-updating
+
+Elements using `relative` or `duration` formats re-render themselves on a timer. A timestamp that currently reads "just now" will automatically update to "2 minutes ago" and then "an hour ago" as time passes — no page reload, no polling, no JavaScript glue code required.
+
+## Where to go next
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the package and render your first localized timestamp in minutes.
+  </Card>
+  <Card title="Format modes" icon="clock" href="/formats/relative">
+    Explore the relative, datetime, and duration formats with examples.
+  </Card>
+</CardGroup>

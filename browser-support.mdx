@@ -1,0 +1,110 @@
+---
+title: "Browser support and polyfills"
+description: "relative-time-element works in all modern browsers. Learn which versions are supported and how to polyfill Intl APIs for Safari 13 and Edge 18."
+---
+
+`relative-time-element` targets modern browsers that support the Custom Elements v1 specification and the `Intl.RelativeTimeFormat` and `Intl.DateTimeFormat` APIs. These capabilities are available natively in all actively maintained browsers, so most projects will need no polyfills at all. Older browsers — notably Safari 13 and pre-Chromium Edge — require additional polyfills to function correctly.
+
+## Supported browsers
+
+The following browsers are supported without any polyfills:
+
+| Browser | Minimum version | Notes |
+|---|---|---|
+| Chrome | 67+ | Full support, including `Intl.RelativeTimeFormat` |
+| Firefox | 65+ | Full support, including `Intl.RelativeTimeFormat` |
+| Safari | 14+ | `Intl.RelativeTimeFormat` added in Safari 14 |
+| Edge (Chromium) | 79+ | Replaced legacy Edge; full support from v79 |
+
+<Note>
+  Safari 13 and legacy Edge (EdgeHTML, version 18 and below) are not supported without polyfills. These browsers lack native `Intl.RelativeTimeFormat` support.
+</Note>
+
+## Dependency on Intl APIs
+
+`relative-time-element` uses two browser-native APIs for all locale-aware formatting:
+
+- **`Intl.RelativeTimeFormat`** — formats relative time phrases like "5 minutes ago" or "in 2 days". Required for `format="relative"` and `format="duration"`.
+- **`Intl.DateTimeFormat`** — formats absolute, localized dates like "Wed, 26 Aug 2021". Required for `format="datetime"` and for fallback absolute dates in relative mode.
+
+Both APIs accept a locale string derived from the element's `lang` attribute (or its nearest ancestor's `lang`, defaulting to `en`). No third-party i18n library is needed.
+
+## Polyfilling Intl for older browsers
+
+If you need to support Safari 13 or Edge 18, add a polyfill for `Intl.RelativeTimeFormat` and `Intl.DateTimeFormat` before loading `relative-time-element`. The [`@formatjs/intl-relativetimeformat`](https://formatjs.io/docs/polyfills/intl-relativetimeformat/) package is the most widely used option:
+
+```bash
+npm install @formatjs/intl-relativetimeformat @formatjs/intl-datetimeformat
+```
+
+Load the polyfills conditionally so that modern browsers do not pay the cost:
+
+```js
+async function polyfillIntl() {
+  if (!('RelativeTimeFormat' in Intl)) {
+    await import('@formatjs/intl-relativetimeformat/polyfill')
+    await import('@formatjs/intl-relativetimeformat/locale-data/en')
+  }
+  if (!('DateTimeFormat' in Intl) || !Intl.DateTimeFormat.prototype.formatToParts) {
+    await import('@formatjs/intl-datetimeformat/polyfill')
+    await import('@formatjs/intl-datetimeformat/locale-data/en')
+    await import('@formatjs/intl-datetimeformat/add-all-tz')
+  }
+}
+
+await polyfillIntl()
+await import('@github/relative-time-element')
+```
+
+<Tip>
+  Only import locale data for the locales your application actually uses. Loading all locale data can add significant bundle weight.
+</Tip>
+
+## Polyfilling custom elements
+
+Browsers without native Custom Elements v1 support require the [`@webcomponents/custom-elements`](https://github.com/webcomponents/custom-elements) polyfill. In practice, this only applies to very old browsers (Internet Explorer 11 and older versions of Edge), as all modern browsers have shipped custom elements support.
+
+```bash
+npm install @webcomponents/custom-elements
+```
+
+Load the polyfill before your application scripts:
+
+```html
+<script src="/node_modules/@webcomponents/custom-elements/custom-elements.min.js"></script>
+<script type="module" src="your-app.js"></script>
+```
+
+<Warning>
+  Internet Explorer 11 is not a supported target. Even with polyfills, the element's use of Shadow DOM and modern JavaScript syntax may require additional transpilation and is not tested.
+</Warning>
+
+## Behavior without JavaScript
+
+When JavaScript is unavailable or disabled — for example, in search engine crawlers or browsers with scripting turned off — the `<relative-time>` element renders as a plain inline element. The text content you place between the opening and closing tags is displayed exactly as written. This is the progressive enhancement fallback:
+
+```html
+<!-- Authored markup -->
+<relative-time datetime="2014-04-01T16:30:00-08:00">
+  April 1, 2014
+</relative-time>
+
+<!-- What a no-JS visitor sees -->
+April 1, 2014
+```
+
+Providing meaningful fallback text is therefore important for accessibility and for users on slow connections where the JavaScript may not have loaded yet.
+
+## Checking support programmatically
+
+You can check whether the element has been upgraded by the browser using the standard custom elements API:
+
+```js
+const el = document.querySelector('relative-time')
+
+if (el instanceof HTMLElement && customElements.get('relative-time')) {
+  console.log('relative-time-element is active')
+} else {
+  console.log('falling back to static text')
+}
+```

@@ -1,0 +1,242 @@
+---
+title: "HTML attributes for <relative-time>"
+description: "Complete reference for every HTML attribute accepted by the relative-time-element web component, with types, defaults, and usage examples."
+---
+
+The `<relative-time>` element is configured entirely through HTML attributes. You can set them in markup or via `setAttribute` at runtime, and the element re-renders automatically whenever they change. The table below summarises all attributes; each entry below the table covers the details.
+
+## Quick reference
+
+| Attribute | Type | Default |
+|---|---|---|
+| `datetime` | `string` | — (required) |
+| `format` | `'datetime' \| 'relative' \| 'duration' \| 'auto' \| 'micro' \| 'elapsed'` | `'auto'` |
+| `tense` | `'auto' \| 'past' \| 'future'` | `'auto'` |
+| `precision` | `'year' \| 'month' \| 'week' \| 'day' \| 'hour' \| 'minute' \| 'second' \| 'millisecond'` | `'second'` |
+| `threshold` | `string` (ISO 8601 duration) | `'P30D'` |
+| `format-style` | `'long' \| 'short' \| 'narrow'` | Derived from `format` |
+| `time-zone` | `string` (IANA name) | Browser default |
+| `lang` | `string` (BCP 47) | Inherited from DOM |
+| `no-title` | boolean (presence) | absent |
+| `prefix` | `string` | `'on'` |
+| `second` | `'numeric' \| '2-digit'` | `undefined` |
+| `minute` | `'numeric' \| '2-digit'` | `undefined` |
+| `hour` | `'numeric' \| '2-digit'` | `undefined` |
+| `weekday` | `'short' \| 'long' \| 'narrow'` | Derived from `format-style` |
+| `day` | `'numeric' \| '2-digit'` | `'numeric'` |
+| `month` | `'numeric' \| '2-digit' \| 'short' \| 'long' \| 'narrow'` | Derived from `format-style` |
+| `year` | `'numeric' \| '2-digit'` | `undefined` if same year, `'numeric'` if different year |
+| `time-zone-name` | `'long' \| 'short' \| 'shortOffset' \| 'longOffset' \| 'shortGeneric' \| 'longGeneric'` | `undefined` |
+
+---
+
+## Core attributes
+
+<ParamField path="datetime" type="string" required>
+  An [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) timestamp string representing the date and time the element displays. This is the only required attribute.
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z">June 1, 2024</relative-time>
+  ```
+
+  You can also set the date using the `date` JavaScript property, which accepts a `Date` object. Setting one overrides the other.
+</ParamField>
+
+<ParamField path="format" type="'datetime' | 'relative' | 'duration' | 'auto' | 'micro' | 'elapsed'" default="'auto'">
+  Controls how the timestamp is displayed. The three current formats are:
+
+  - `datetime` — a localised absolute date string (e.g. `Wed, 26 May 2021`) via `Intl.DateTimeFormat`.
+  - `relative` — a human-friendly relative string (e.g. `in 20 days`, `3 hours ago`). Falls back to an absolute date beyond the `threshold`.
+  - `duration` — a countdown or elapsed-time string listing all non-zero units (e.g. `4 hours, 2 minutes, 30 seconds`).
+
+  ```html
+  <relative-time datetime="2038-01-01T00:00:00Z" format="relative">Jan 1, 2038</relative-time>
+  <relative-time datetime="2038-01-01T00:00:00Z" format="datetime">Jan 1, 2038</relative-time>
+  <relative-time datetime="2038-01-01T00:00:00Z" format="duration">Jan 1, 2038</relative-time>
+  ```
+
+  <Warning>
+    `'auto'`, `'micro'`, and `'elapsed'` are deprecated aliases. See the [deprecated formats note](#deprecated-formats) below.
+  </Warning>
+</ParamField>
+
+<ParamField path="tense" type="'auto' | 'past' | 'future'" default="'auto'">
+  Locks the display direction for `relative` and `duration` formats. Ignored when `format` is `'datetime'`.
+
+  - `auto` — displays actual tense based on whether the date is in the past or future.
+  - `past` — always shows past tense; future dates display as `now` / `0 seconds`.
+  - `future` — always shows future tense; past dates display as `now` / `0 seconds`.
+
+  ```html
+  <!-- Always shows "now" for past dates, even in the future -->
+  <relative-time datetime="2038-04-01T16:30:00-08:00" tense="past">
+    April 1, 2038
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="precision" type="'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond'" default="'second'">
+  Truncates display to the specified unit for `relative` and `duration` formats. Ignored when `format` is `'datetime'`.
+
+  With `format="duration"`, units smaller than `precision` are zeroed out and hidden. With `format="relative"`, the display shows `now` if the time difference is less than one unit of the given precision.
+
+  ```html
+  <relative-time datetime="2038-01-01T00:00:00Z" format="duration" precision="hour">
+    <!-- shows "X years, Y months, Z days, N hours" — minutes and seconds omitted -->
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="threshold" type="string" default="'P30D'">
+  An [ISO 8601 duration](https://en.wikipedia.org/wiki/ISO_8601#Durations) string that sets the boundary between relative and absolute display for the `relative` format. When the time difference exceeds this duration, the element switches to showing the full absolute date.
+
+  Ignored when `tense` is not `'auto'` or when `format` is anything other than `'relative'` (or its deprecated aliases).
+
+  ```html
+  <!-- Shows relative text for up to 100 years, then falls back to absolute -->
+  <relative-time datetime="1970-04-01T16:30:00-08:00" threshold="P100Y">
+  </relative-time>
+
+  <!-- Always shows absolute date (zero-duration threshold) -->
+  <relative-time datetime="1970-04-01T16:30:00-08:00" threshold="P0S">
+  </relative-time>
+  ```
+</ParamField>
+
+---
+
+## Display options
+
+<ParamField path="format-style" type="'long' | 'short' | 'narrow'">
+  Controls the length of unit labels passed to the `Intl` APIs. When not set, the default depends on `format`:
+
+  - `'narrow'` when `format` is `'elapsed'` or `'micro'`
+  - `'short'` when `format` is `'datetime'`
+  - `'long'` for all other formats (`'relative'`, `'duration'`, `'auto'`)
+
+  | `format` | `format-style` default | Example with default |
+  |---|---|---|
+  | `relative` | `long` | `in 1 month` |
+  | `duration` | `long` | `1 month, 2 days, 4 hours` |
+  | `datetime` | `short` | `Wed, 26 Aug 2021` |
+  | `elapsed` (deprecated) | `narrow` | `1mo 2d 4h` |
+  | `micro` (deprecated) | `narrow` | `1mo` |
+
+  ```html
+  <relative-time datetime="2038-01-01T00:00:00Z" format="duration" format-style="narrow">
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="time-zone" type="string">
+  An [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) name (e.g. `America/New_York`, `Europe/London`) used when formatting the date. If omitted on an element, the component traverses up the DOM tree looking for a `time-zone` attribute on an ancestor element, then falls back to the browser's local time zone.
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z" format="datetime" time-zone="America/New_York">
+    June 1, 2024 8:00am EDT
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="lang" type="string">
+  A [BCP 47](https://www.ietf.org/rfc/bcp/bcp47.txt) language tag (e.g. `en`, `fr`, `he`, `pl`) passed to the `Intl` APIs for localised output. This is a [standard HTML global attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang). If omitted on the element, the component inherits the closest ancestor's `lang` attribute, then falls back to `en`.
+
+  ```html
+  <relative-time datetime="2019-08-12T20:50:00Z" format="duration" lang="fr">
+    <!-- displays in French -->
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="no-title" type="boolean">
+  A boolean (presence-only) attribute. When present, the component suppresses the automatically generated `title` tooltip attribute. By default the element sets a `title` with a long-form localised date — useful for sighted mouse users, but inaccessible to keyboard and screen reader users.
+
+  Removing the title gives you control to implement an accessible custom tooltip instead.
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z" format="datetime" no-title>
+    June 1, 2024
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="prefix" type="string" default="'on'" deprecated>
+  Text prepended to the absolute date when the `relative` format falls back beyond the `threshold`. Defaults to `'on'`, producing output like `on Apr 1, 2014`.
+
+  <Warning>
+    `prefix` is deprecated. Set it to an empty string to suppress the prefix, or migrate to `format="datetime"` for full control of absolute date rendering.
+  </Warning>
+
+  ```html
+  <relative-time datetime="1970-04-01T16:30:00-08:00" prefix="this happened on">
+    <!-- displays "this happened on April 1, 1970" -->
+  </relative-time>
+  ```
+</ParamField>
+
+---
+
+## Intl.DateTimeFormat passthrough attributes
+
+These attributes are passed directly to [`Intl.DateTimeFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat) when the element renders an absolute date (either via `format="datetime"` or when `format="relative"` exceeds the `threshold`). Their allowed values mirror the corresponding `Intl.DateTimeFormat` options.
+
+<ParamField path="second" type="'numeric' | '2-digit'">
+  How to display seconds. `'numeric'` produces `1`–`59`; `'2-digit'` always produces two digits (`01`–`59`).
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z" format="datetime" hour="numeric" minute="2-digit" second="2-digit">
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="minute" type="'numeric' | '2-digit'">
+  How to display minutes. Mirrors the `minute` option of `Intl.DateTimeFormat`.
+</ParamField>
+
+<ParamField path="hour" type="'numeric' | '2-digit'">
+  How to display hours. Mirrors the `hour` option of `Intl.DateTimeFormat`.
+</ParamField>
+
+<ParamField path="weekday" type="'short' | 'long' | 'narrow'">
+  How to display the weekday name. When `format="datetime"` and this attribute is unset (or set to an empty string), it defaults to the current value of `format-style`. In all other formats the weekday is hidden by default.
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z" format="datetime" weekday="long">
+    <!-- Saturday, June 1, 2024 -->
+  </relative-time>
+  ```
+</ParamField>
+
+<ParamField path="day" type="'numeric' | '2-digit'" default="'numeric'">
+  How to display the day of the month. Defaults to `'numeric'`.
+</ParamField>
+
+<ParamField path="month" type="'numeric' | '2-digit' | 'short' | 'long' | 'narrow'">
+  How to display the month. When `format="datetime"` and this attribute is unset, it defaults to the current value of `format-style`. For all other formats, it defaults to `'short'`.
+</ParamField>
+
+<ParamField path="year" type="'numeric' | '2-digit'">
+  How to display the year. When unset and the `datetime` represents the same calendar year as today, the year is omitted. When the year differs from the current year, it defaults to `'numeric'`.
+</ParamField>
+
+<ParamField path="time-zone-name" type="'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric'">
+  How to display the time zone. Mirrors the `timeZoneName` option of `Intl.DateTimeFormat`. When unset, no time zone label is shown.
+
+  ```html
+  <relative-time datetime="2024-06-01T12:00:00Z" format="datetime" hour="numeric" minute="2-digit" time-zone-name="short">
+    <!-- e.g. "12:00 PM UTC" -->
+  </relative-time>
+  ```
+</ParamField>
+
+---
+
+## Deprecated formats
+
+<Warning>
+  The `format` values `'auto'`, `'micro'`, and `'elapsed'` are deprecated aliases retained for backward compatibility. Migrate away from them before the next major release.
+
+  - **`format=auto`** — identical to `format=relative`. Replace with `format="relative"`.
+  - **`format=elapsed`** — identical to `format=duration` with `formatStyle=narrow`. Replace with `format="duration" format-style="narrow"`.
+  - **`format=micro`** — a compact relative format that rounds to the largest unit and never goes below 1 minute. Difficult to parse for users and assistive technologies (e.g. VoiceOver reads `1m` as "1 meter"). Replace with `format="relative"` (optionally with `format-style="narrow"`).
+</Warning>

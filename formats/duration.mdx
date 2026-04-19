@@ -1,0 +1,184 @@
+---
+title: 'Duration format: countdown and elapsed time'
+description: 'Display the full elapsed or remaining time between now and a datetime, showing multiple units simultaneously like "4 hours, 2 minutes, 30 seconds".'
+---
+
+The `duration` format displays the total time span between now and the given `datetime` broken down into all applicable units — years, months, days, hours, minutes, and seconds. Unlike the `relative` format, which rounds to a single largest unit, `duration` shows every non-zero unit at once. Use it for countdowns, elapsed timers, and anywhere you need the full granularity of the time difference.
+
+## Basic usage
+
+Set `format="duration"` on the element. The output lists all non-zero units in descending order.
+
+```html
+<relative-time datetime="2038-01-19T03:14:08Z" format="duration">
+  Jan 19, 2038
+</relative-time>
+```
+
+With default options, a datetime roughly 4 hours and 2 minutes away renders as:
+
+```
+4 hours, 2 minutes, 30 seconds
+```
+
+A datetime many years in the future renders all non-zero units:
+
+```
+2 years, 10 days, 3 hours, 20 minutes, 8 seconds
+```
+
+If only one unit is non-zero, only that unit appears:
+
+```
+4 hours
+```
+
+## Precision
+
+The `precision` attribute limits output to units at or above the specified level. Units smaller than the precision are suppressed. This is useful when you want a high-level countdown without distracting sub-unit noise.
+
+**Default:** `second`.
+
+| `precision` | Example output              |
+| :---------- | :-------------------------- |
+| `second`    | 2y 6m 10d 3h 20m 8s         |
+| `minute`    | 2y 6m 10d 3h 20m            |
+| `hour`      | 2y 6m 10d 3h                |
+| `day`       | 2y 6m 10d                   |
+| `month`     | 2y 6m                       |
+| `year`      | 2y                          |
+
+```html
+<!-- Countdown to 2038 bug, showing only months and above -->
+<relative-time
+  datetime="2038-01-19T03:14:08Z"
+  format="duration"
+  precision="month"
+>
+  Jan 19, 2038
+</relative-time>
+```
+
+## Controlling tense
+
+By default the element uses `tense="auto"`, which shows the real elapsed or remaining duration. Setting `tense` to `"past"` or `"future"` clamps the output when the datetime is in the wrong direction — it shows `"0 seconds"` instead.
+
+| `tense`  | Datetime 40 seconds in the past | Datetime 40 seconds in the future |
+| :------: | :-----------------------------: | :--------------------------------: |
+| `auto`   | 40 seconds                      | 40 seconds                         |
+| `past`   | 40 seconds                      | 0 seconds                          |
+| `future` | 0 seconds                       | 40 seconds                         |
+
+<CodeGroup>
+
+```html Countdown (always show time remaining)
+<!-- Shows "0 seconds" once the date has passed -->
+<relative-time datetime="2038-01-19T03:14:08Z" format="duration" tense="future">
+  Jan 19, 2038
+</relative-time>
+```
+
+```html Elapsed timer (always show time since)
+<!-- Shows "0 seconds" until the date arrives -->
+<relative-time datetime="1970-01-01T00:00:00Z" format="duration" tense="past">
+  Jan 1, 1970
+</relative-time>
+```
+
+</CodeGroup>
+
+## Format style
+
+The `format-style` attribute changes how unit labels are rendered. It is passed to the `Intl.DurationFormat`-compatible formatting logic as the `style` option.
+
+| `format-style` | Example output                |
+| :------------- | :---------------------------- |
+| `long`         | 1 month, 2 days, 4 hours      |
+| `short`        | 1 mth, 2 days, 4 hr           |
+| `narrow`       | 1mo 2d 4h                     |
+
+```html
+<!-- Compact output suitable for tight UI spaces -->
+<relative-time
+  datetime="2038-01-19T03:14:08Z"
+  format="duration"
+  format-style="narrow"
+>
+  Jan 19, 2038
+</relative-time>
+```
+
+<Tip>
+  The default `format-style` for `format="duration"` is `"long"`.
+</Tip>
+
+## Combined examples
+
+### Full countdown with month precision
+
+```html
+<relative-time
+  datetime="2038-01-19T03:14:08Z"
+  format="duration"
+  precision="month"
+  tense="future"
+>
+  Jan 19, 2038
+</relative-time>
+```
+
+### Narrow elapsed timer since a past event
+
+```html
+<relative-time
+  datetime="1970-01-01T00:00:00Z"
+  format="duration"
+  tense="past"
+  format-style="narrow"
+>
+  Jan 1, 1970
+</relative-time>
+```
+
+### Localized duration
+
+The `lang` attribute controls the locale used for unit labels. The element inherits `lang` from ancestor elements if not set directly.
+
+```html
+<!-- Displayed in French: "2 ans, 10 jours, 3 heures" -->
+<relative-time datetime="2019-08-12T20:50:00Z" format="duration" lang="fr">
+  Aug 12, 2019
+</relative-time>
+```
+
+## Format cheatsheet
+
+The table below compares all four format modes for the same datetime using an `en` locale:
+
+| `format=datetime`  | `format=relative` | `format=duration`                                | `format=elapsed` |
+| :----------------: | :---------------: | :----------------------------------------------: | :--------------: |
+| Wed 26 May 2024    | in 2 years        | 2 years, 10 days, 3 hours, 20 minutes, 8 seconds | 2y 10d 3h 20m 8s |
+| Wed 26 Aug 2021    | 2 years ago       | 2 years, 10 days, 3 hours, 8 seconds             | 2y 10d 3h 8s     |
+| Jan 15 2023        | in 30 days        | 30 days, 4 hours, 20 minutes, 8 seconds          | 30d 4h 20m 8s    |
+| Dec 15 2022        | 21 minutes ago    | 21 minutes, 30 seconds                           | 21m 30s          |
+| Dec 15 2022        | 37 seconds ago    | 37 seconds                                       | 37s              |
+
+## Deprecated format
+
+<Warning>
+  `format="elapsed"` is deprecated and will be removed in a future major version.
+</Warning>
+
+The `elapsed` format was an earlier version of `duration` that defaulted to `format-style="narrow"`. Migrate any usage to the equivalent explicit attributes:
+
+```html
+<!-- Before (deprecated) -->
+<relative-time datetime="2038-01-19T03:14:08Z" format="elapsed">
+  Jan 19, 2038
+</relative-time>
+
+<!-- After (equivalent) -->
+<relative-time datetime="2038-01-19T03:14:08Z" format="duration" format-style="narrow">
+  Jan 19, 2038
+</relative-time>
+```

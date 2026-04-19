@@ -1,0 +1,340 @@
+---
+title: "JavaScript properties of RelativeTimeElement"
+description: "Full reference for the getter/setter properties, instance methods, and static methods exposed by the RelativeTimeElement JavaScript class."
+---
+
+Every attribute on `<relative-time>` has a corresponding JavaScript property on the `RelativeTimeElement` class. You can read or write these properties directly on any element instance, and the element re-renders automatically. Some properties (`date`, `noTitle`, `onRelativeTimeUpdated`) have no attribute equivalent and are JS-only.
+
+```ts
+import '@github/relative-time-element'
+
+const el = document.querySelector('relative-time')
+console.log(el.datetime) // "2024-06-01T12:00:00Z"
+el.format = 'duration'   // re-renders immediately
+```
+
+---
+
+## Instance properties
+
+### `datetime`
+
+```ts
+get datetime(): string
+set datetime(value: string)
+```
+
+Gets or sets the ISO 8601 timestamp string. Reading this property returns the raw attribute value (or an empty string if unset). Setting it writes the `datetime` attribute.
+
+```ts
+const el = document.querySelector('relative-time')
+el.datetime = '2038-01-19T03:14:08Z'
+console.log(el.datetime) // "2038-01-19T03:14:08Z"
+```
+
+### `date`
+
+```ts
+get date(): Date | null
+set date(value: Date | null)
+```
+
+Gets or sets the timestamp as a native `Date` object. The getter parses `el.datetime` and returns `null` for invalid timestamps. The setter serialises the `Date` to an ISO string and writes it to the `datetime` attribute — overriding any previous value.
+
+Setting `el.date` overrides `el.datetime`, and vice versa. They always stay in sync.
+
+```ts
+const el = document.querySelector('relative-time')
+
+// Read
+console.assert(el.date.toISOString() === el.datetime)
+
+// Write — overrides the datetime attribute
+el.date = new Date()
+console.log(el.datetime) // the ISO string of the current time
+```
+
+<Note>
+  Use `el.date` when you already have a `Date` object; use `el.datetime` when you're working with a string from an API or markup.
+</Note>
+
+### `format`
+
+```ts
+get format(): 'datetime' | 'relative' | 'duration' | 'auto' | 'micro' | 'elapsed'
+set format(value: Format)
+```
+
+Gets or sets the display format. Returns `'auto'` when no valid `format` attribute is present.
+
+```ts
+el.format = 'relative'
+el.format = 'duration'
+el.format = 'datetime'
+```
+
+### `tense`
+
+```ts
+get tense(): 'auto' | 'past' | 'future'
+set tense(value: 'auto' | 'past' | 'future')
+```
+
+Gets or sets the tense lock for `relative` and `duration` formats. Returns `'auto'` when unset.
+
+```ts
+el.tense = 'past'   // future dates shown as "now"
+el.tense = 'future' // past dates shown as "now"
+el.tense = 'auto'   // actual tense based on datetime
+```
+
+### `precision`
+
+```ts
+get precision(): 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millisecond'
+set precision(value: Unit)
+```
+
+Gets or sets the minimum display unit. Returns `'second'` when unset (or `'minute'` when `format` is `'micro'`).
+
+```ts
+el.precision = 'hour'  // omits minutes and seconds from duration output
+```
+
+### `threshold`
+
+```ts
+get threshold(): string
+set threshold(value: string)
+```
+
+Gets or sets the ISO 8601 duration string that controls when `relative` format switches to an absolute date. Returns `'P30D'` when unset or invalid.
+
+```ts
+el.threshold = 'P1Y'   // switch after 1 year
+el.threshold = 'P0S'   // always show absolute date
+```
+
+### `formatStyle`
+
+```ts
+get formatStyle(): 'long' | 'short' | 'narrow'
+set formatStyle(value: 'long' | 'short' | 'narrow')
+```
+
+Gets or sets the label length passed to `Intl` APIs. The getter derives a default based on `format` when the `format-style` attribute is absent.
+
+```ts
+el.formatStyle = 'narrow' // compact output: "1mo 2d 4h"
+```
+
+### `noTitle`
+
+```ts
+get noTitle(): boolean
+set noTitle(value: boolean | undefined)
+```
+
+Gets or sets the `no-title` boolean attribute. When `true`, the element does not generate an automatic `title` tooltip.
+
+```ts
+el.noTitle = true  // removes the title attribute
+el.noTitle = false // allows the title attribute to be generated
+```
+
+---
+
+## Intl.DateTimeFormat passthrough properties
+
+These properties map directly to the `Intl.DateTimeFormat` options of the same name. Each getter validates the attribute value and returns `undefined` for invalid or unset values.
+
+### `second`
+
+```ts
+get second(): 'numeric' | '2-digit' | undefined
+set second(value: 'numeric' | '2-digit' | undefined)
+```
+
+### `minute`
+
+```ts
+get minute(): 'numeric' | '2-digit' | undefined
+set minute(value: 'numeric' | '2-digit' | undefined)
+```
+
+### `hour`
+
+```ts
+get hour(): 'numeric' | '2-digit' | undefined
+set hour(value: 'numeric' | '2-digit' | undefined)
+```
+
+### `weekday`
+
+```ts
+get weekday(): 'short' | 'long' | 'narrow' | undefined
+set weekday(value: 'short' | 'long' | 'narrow' | undefined)
+```
+
+When `format` is `'datetime'` and the `weekday` attribute is unset, the getter returns the current value of `formatStyle`.
+
+### `day`
+
+```ts
+get day(): 'numeric' | '2-digit' | undefined
+set day(value: 'numeric' | '2-digit' | undefined)
+```
+
+Defaults to `'numeric'` when the attribute is absent.
+
+### `month`
+
+```ts
+get month(): 'numeric' | '2-digit' | 'short' | 'long' | 'narrow' | undefined
+set month(value: 'numeric' | '2-digit' | 'short' | 'long' | 'narrow' | undefined)
+```
+
+When `format` is `'datetime'` and unset, returns the current value of `formatStyle`. For other formats, returns `'short'`.
+
+### `year`
+
+```ts
+get year(): 'numeric' | '2-digit' | undefined
+set year(value: 'numeric' | '2-digit' | undefined)
+```
+
+When unset and the `datetime` is in the current calendar year, returns `undefined` (year omitted). When unset and the year differs, returns `'numeric'`.
+
+### `timeZoneName`
+
+```ts
+get timeZoneName(): 'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric' | undefined
+set timeZoneName(value: ... | undefined)
+```
+
+### `timeZone`
+
+```ts
+get timeZone(): string | undefined
+set timeZone(value: string | undefined)
+```
+
+The getter traverses the DOM tree to find the nearest `time-zone` attribute on an ancestor, then falls back to `undefined` (browser default). Setting the property writes the `time-zone` attribute directly on the element.
+
+---
+
+## Event handler shorthand
+
+### `onRelativeTimeUpdated`
+
+```ts
+get onRelativeTimeUpdated(): ((event: RelativeTimeUpdatedEvent) => void) | null
+set onRelativeTimeUpdated(listener: ((event: RelativeTimeUpdatedEvent) => void) | null)
+```
+
+An event handler shorthand for the `relative-time-updated` event. Assigning a function registers it as an event listener; assigning `null` removes any previously registered handler. Only one handler can be registered at a time through this property.
+
+```ts
+const el = document.querySelector('relative-time')
+
+el.onRelativeTimeUpdated = (event) => {
+  console.log('changed:', event.oldText, '→', event.newText)
+}
+
+// Remove the handler
+el.onRelativeTimeUpdated = null
+```
+
+---
+
+## Deprecated properties
+
+### `prefix`
+
+```ts
+/** @deprecated */
+get prefix(): string
+/** @deprecated */
+set prefix(value: string)
+```
+
+<Warning>
+  `prefix` is deprecated. It maps to the `prefix` HTML attribute and defaults to `'on'` for `relative` format. Migrate to `format="datetime"` for full control over absolute date rendering.
+</Warning>
+
+```ts
+el.prefix = '' // suppress the prefix for absolute dates
+```
+
+---
+
+## Experimental: user-preferred absolute time
+
+The element checks for a `data-prefers-absolute-time="true"` attribute on the `<html>` or `<body>` element. When this attribute is present, all `relative` and `datetime` format elements switch to a smart absolute time display instead — showing "Today 3:45 PM", "Aug 26, 3:45 PM" (current year), or "Aug 26, 2021, 3:45 PM" (other years). The `duration` format is unaffected.
+
+```html
+<!-- Set on the document root to switch all elements to absolute time -->
+<html lang="en" data-prefers-absolute-time="true">
+```
+
+```js
+// Toggle programmatically
+document.documentElement.setAttribute('data-prefers-absolute-time', 'true')
+document.documentElement.removeAttribute('data-prefers-absolute-time')
+```
+
+<Note>
+  This is an experimental feature with no stable API guarantee. It is intended to support accessibility preferences where users find relative timestamps harder to parse.
+</Note>
+
+---
+
+## Instance methods
+
+### `update()`
+
+```ts
+update(): void
+```
+
+Manually triggers a re-render of the element's displayed text and title. The element calls this automatically when an observed attribute changes or on the internal timer tick. You only need to call it directly if you have modified something that bypasses the attribute-change machinery.
+
+```ts
+const el = document.querySelector('relative-time')
+el.update() // re-calculates and re-renders immediately
+```
+
+---
+
+## Static methods
+
+### `RelativeTimeElement.define()`
+
+```ts
+static define(tag?: string, registry?: CustomElementRegistry): typeof RelativeTimeElement
+```
+
+Registers the element with the custom element registry under the given tag name. Both parameters are optional:
+
+- `tag` — the custom element tag name. Defaults to `'relative-time'`.
+- `registry` — the `CustomElementRegistry` to use. Defaults to `customElements`.
+
+Use this method when you need to register the element under a different name, or into a scoped custom element registry.
+
+```ts
+import { RelativeTimeElement } from '@github/relative-time-element'
+
+// Default registration — equivalent to importing the side-effect entrypoint
+RelativeTimeElement.define()
+
+// Custom tag name
+RelativeTimeElement.define('my-relative-time')
+
+// Scoped registry (e.g. inside a shadow root)
+const registry = new CustomElementRegistry()
+RelativeTimeElement.define('relative-time', registry)
+```
+
+<Note>
+  If you import `@github/relative-time-element` without named imports (i.e. the side-effect import), the element is registered automatically as `relative-time`. Use `RelativeTimeElement.define()` only when you need non-default registration behaviour.
+</Note>
